@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clusterpilot
+      POSTGRES_PASSWORD: clusterpilot
+      POSTGRES_DB: clusterpilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://clusterpilot:$${POSTGRES_PASSWORD}@postgres:5432/clusterpilot
+      POSTGRES_PASSWORD: clusterpilot
+      JWT_SECRET: change_me_for_demo
+      HISTORY_ROWS: 3000
+    depends_on:
+      - postgres
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres_data:
