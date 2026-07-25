@@ -17,17 +17,20 @@ from .schemas import (
     JobRequest,
     LoginRequest,
     RecommendationResponse,
+    TrustProofResponse,
     TokenResponse,
 )
 from .security import authenticate_user, create_access_token, get_current_user, require_admin
 from .services.anomaly import GPUAnomalyDetector
 from .services.data_generator import generate_historical_usage
 from .services.recommender import GPUSchedulerRecommender
+from .services.recommendation_trust_and_proof import RecommendationTrustAndProof
 
 
 historical_df: pd.DataFrame | None = None
 recommender = GPUSchedulerRecommender()
 anomaly_detector = GPUAnomalyDetector()
+trust_and_proof = RecommendationTrustAndProof(recommender=recommender, random_state=settings.random_state)
 
 
 @asynccontextmanager
@@ -46,6 +49,7 @@ async def lifespan(_: FastAPI):
 
     recommender.train(df)
     anomaly_detector.train(df)
+    trust_and_proof.initialize(df)
     yield
 
 
@@ -132,6 +136,7 @@ def get_recommendations(
     )
 
     results = recommender.recommend(latest_df, payload.model_dump())
+    trust_and_proof.record_live_recommendations(results)
     return RecommendationResponse(recommendations=results)
 
 
@@ -231,3 +236,8 @@ def meta(_: dict = Depends(get_current_user)):
         "history_rows": settings.history_rows,
         "dataset": "Synthetic GPU usage dataset generated at startup",
     }
+
+
+@app.get(f"{settings.api_prefix}/insights/trust-proof", response_model=TrustProofResponse)
+def trust_proof(_: dict = Depends(get_current_user)):
+    return trust_and_proof.get_report()

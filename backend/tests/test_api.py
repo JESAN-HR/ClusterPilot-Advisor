@@ -60,3 +60,15 @@ def test_recommendations_require_admin(client):
     )
     assert ok.status_code == 200
     assert "recommendations" in ok.json()
+    if ok.json()["recommendations"]:
+        assert len(ok.json()["recommendations"][0]["top_reasons"]) == 2
+
+
+def test_trust_proof_metrics_endpoint(client):
+    token = _login(client, "viewer", "viewer123")
+    response = client.get("/api/insights/trust-proof", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 200
+    data = response.json()
+    assert "outcome_check" in data
+    assert "baseline_comparison" in data
+    assert "reason_cards" in data

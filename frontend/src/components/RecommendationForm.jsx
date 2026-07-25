@@ -72,7 +72,8 @@ export default function RecommendationForm({ token, isAdmin }) {
         <ul>
           {results.map((item) => (
             <li key={item.gpu_id}>
-              <strong>{item.gpu_id}</strong> ({item.model_name}) — score {item.predicted_score}. {item.reason}
+              <strong>{item.gpu_id}</strong> ({item.model_name}) — score {item.predicted_score}.{' '}
+              Reasons: {(item.top_reasons || []).slice(0, 2).join(' + ') || item.reason}
             </li>
           ))}
         </ul>

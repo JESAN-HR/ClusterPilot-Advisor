@@ -21,22 +21,25 @@ export default function App() {
   const [idle, setIdle] = useState([]);
   const [anomalies, setAnomalies] = useState([]);
   const [history, setHistory] = useState([]);
+  const [trustProof, setTrustProof] = useState(null);
   const [error, setError] = useState('');
 
   const role = useMemo(() => (token ? decodeRole(token) : ''), [token]);
 
   const loadDashboard = async (authToken) => {
     try {
-      const [gpuRes, idleRes, anomalyRes, historyRes] = await Promise.all([
+      const [gpuRes, idleRes, anomalyRes, historyRes, trustRes] = await Promise.all([
         api.get('/gpus', authHeader(authToken)),
         api.get('/insights/idle', authHeader(authToken)),
         api.get('/insights/anomalies', authHeader(authToken)),
-        api.get('/insights/history?gpu_id=gpu-01', authHeader(authToken))
+        api.get('/insights/history?gpu_id=gpu-01', authHeader(authToken)),
+        api.get('/insights/trust-proof', authHeader(authToken))
       ]);
       setGpus(gpuRes.data);
       setIdle(idleRes.data);
       setAnomalies(anomalyRes.data);
       setHistory(historyRes.data);
+      setTrustProof(trustRes.data);
     } catch {
       setError('Failed to load dashboard data. Check backend status and credentials.');
     }
@@ -71,7 +74,7 @@ export default function App() {
       {error && <p className="error">{error}</p>}
       <GpuTable gpus={gpus} />
       <RecommendationForm token={token} isAdmin={role === 'admin'} />
-      <InsightsPanel idle={idle} anomalies={anomalies} history={history} />
+      <InsightsPanel idle={idle} anomalies={anomalies} history={history} trustProof={trustProof} />
     </main>
   );
 }

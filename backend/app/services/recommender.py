@@ -47,6 +47,20 @@ class GPUSchedulerRecommender:
         self.model.fit(features, target)
         self.is_trained = True
 
+    @staticmethod
+    def _build_reason_card(row: pd.Series):
+        free_memory_gb = float(row["memory_total_gb"] - row["memory_used_gb"])
+        reason_scored = [
+            ("most free memory", free_memory_gb),
+            ("lowest load", 100.0 - float(row["utilization_pct"])),
+            ("shortest queue wait", max(0.0, 1200.0 - float(row["queue_wait_s"]))),
+            ("coolest temperature", max(0.0, 100.0 - float(row["temperature_c"]))),
+        ]
+        top_reasons = [name for name, _ in sorted(reason_scored, key=lambda item: item[1], reverse=True)[:2]]
+        if len(top_reasons) < 2:
+            top_reasons = ["lowest load", "most free memory"]
+        return top_reasons
+
     def recommend(self, latest_gpu_df: pd.DataFrame, job_request: dict):
         if not self.is_trained:
             raise RuntimeError("Recommender model is not trained.")
@@ -77,13 +91,15 @@ class GPUSchedulerRecommender:
             model_score = float(self.model.predict(feature_row)[0])
             fit_score = max(0.0, 100 - abs(job_request["expected_gpu_utilization"] - row["utilization_pct"])) * 0.15
             predicted_score = max(0.0, min(100.0, model_score + fit_score + priority_boost))
+            top_reasons = self._build_reason_card(row)
 
             candidates.append(
                 {
                     "gpu_id": row["gpu_id"],
                     "model_name": row["model_name"],
                     "predicted_score": round(predicted_score, 2),
-                    "reason": f"Available memory {round(row['memory_total_gb'] - row['memory_used_gb'], 2)} GB with current utilization {round(row['utilization_pct'], 2)}%.",
+                    "reason": f"Reason card: {top_reasons[0]} and {top_reasons[1]}.",
+                    "top_reasons": top_reasons,
                 }
             )
 

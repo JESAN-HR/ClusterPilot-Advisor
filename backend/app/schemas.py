@@ -27,6 +27,7 @@ class RecommendationItem(BaseModel):
     model_name: str
     predicted_score: float
     reason: str
+    top_reasons: list[str]
 
 
 class RecommendationResponse(BaseModel):
@@ -64,3 +65,33 @@ class HistoryPoint(BaseModel):
     utilization_pct: float
     memory_used_gb: float
     queue_wait_s: float
+
+
+class ReasonCard(BaseModel):
+    gpu_id: str
+    model_name: str
+    predicted_score: float
+    top_reasons: list[str]
+
+
+class OutcomeCheck(BaseModel):
+    accuracy_score: float
+    evaluated_jobs: int
+
+
+class PlacementMetrics(BaseModel):
+    average_gpu_utilization_pct: float
+    idle_time_pct: float
+
+
+class BaselineComparison(BaseModel):
+    advisor: PlacementMetrics
+    first_free: PlacementMetrics
+    utilization_gain_pct_points: float
+    idle_time_reduction_pct_points: float
+
+
+class TrustProofResponse(BaseModel):
+    outcome_check: OutcomeCheck
+    baseline_comparison: BaselineComparison
+    reason_cards: list[ReasonCard]
